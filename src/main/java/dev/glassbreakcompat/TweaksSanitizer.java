@@ -17,13 +17,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Immersive Ballistic deploys TACZ Tweaks rules to <gamedir>/tacz/immersive_ballistic. Those rules let bullets
- * break blocks ("block_break") and let bullets slip through glass ("pierce") before this mod's glass logic runs.
- * This rewrites the deployed files so that:
- *   - no rule breaks any block any more ("block_break" -> never), so only glass is breakable, by this mod, and
- *   - glass is not pierced by Tweaks, so the hit reaches Better Glass Breaking / this mod.
- * Everything else (pierce for doors/foliage, particles, sounds, bullet-hole flags) is untouched. The first time a
- * file changes, the original is kept next to it as *.glassbreakcompat.bak.
+ * Immersive Ballistic deploys TACZ Tweaks rules to <gamedir>/tacz/immersive_ballistic.
+ * Only the GLASS rules are changed (block_break and pierce -> never), so that glass hits reach Better Glass Breaking
+ * and this mod. All other rules are left exactly as shipped: Tweaks keeps producing its impact particles, smoke, holes
+ * and sounds for every other block, and the bullet guard (BulletContext/LevelMixin) is what stops bullets from
+ * breaking those blocks.
+ * Files an earlier version of this mod changed are restored from their *.glassbreakcompat.bak copies.
  */
 public final class TweaksSanitizer {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -32,9 +31,8 @@ public final class TweaksSanitizer {
 
     public static void run() {
         if (!CompatConfig.SANITIZE_TWEAKS.get()) return;
-        int changed = 0;
+        int glassChanged = 0, restored = 0;
         try {
-            flipIbConfig();
             Path root = FMLPaths.GAMEDIR.get().resolve("tacz").resolve("immersive_ballistic");
             if (Files.isDirectory(root)) {
                 try (Stream<Path> files = Files.walk(root)) {
@@ -42,17 +40,68 @@ public final class TweaksSanitizer {
                         String norm = p.toString().replace('\\', '/');
                         if (!norm.endsWith(".json")) continue;
                         if (!norm.contains("/bullet_interactions/") && !norm.contains("/melee_interactions/")) continue;
-                        if (fix(p)) changed++;
+                        if (isGlassFile(p)) {
+                            if (fixGlass(p)) glassChanged++;
+                        } else if (restore(p)) {
+                            restored++;
+                        }
                     }
                 }
             }
+            if (restored > 0) setIbDisableBreakBlocks(false);
         } catch (Exception e) {
-            GlassBreakCompat.LOGGER.warn("[glassbreakcompat] could not sanitize TACZ Tweaks rules", e);
+            GlassBreakCompat.LOGGER.warn("[glassbreakcompat] could not adjust TACZ Tweaks rules", e);
         }
-        GlassBreakCompat.LOGGER.info("[glassbreakcompat] TACZ Tweaks rules sanitized: {} file(s) changed", changed);
+        GlassBreakCompat.LOGGER.info("[glassbreakcompat] TACZ Tweaks rules: glass rules neutralized in {} file(s), "
+                + "{} other file(s) restored to the original", glassChanged, restored);
     }
 
-    /** How many deployed rule files still let bullets break blocks (or pierce glass). */
+    private static JsonObject readObject(Path file) {
+        try {
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
+            JsonElement root = JsonParser.parseString(text);
+            return root.isJsonObject() ? root.getAsJsonObject() : null;
+        } catch (Exception bad) {
+            return null;
+        }
+    }
+
+    private static boolean isGlassFile(Path file) {
+        JsonObject o = readObject(file);
+        return o != null && mentionsGlass(o.get("blocks"));
+    }
+
+    /** Glass rules: no block_break, no pierce, so the hit reaches Better Glass Breaking / this mod. */
+    private static boolean fixGlass(Path file) throws IOException {
+        JsonObject obj = readObject(file);
+        if (obj == null) return false;
+        boolean changed = false;
+        if (obj.has("block_break") && !isNever(obj.get("block_break"))) {
+            obj.add("block_break", never());
+            changed = true;
+        }
+        if (obj.has("pierce") && !isNever(obj.get("pierce"))) {
+            obj.add("pierce", never());
+            changed = true;
+        }
+        if (!changed) return false;
+        Path backup = file.resolveSibling(file.getFileName() + ".glassbreakcompat.bak");
+        if (!Files.exists(backup)) Files.copy(file, backup, StandardCopyOption.COPY_ATTRIBUTES);
+        Files.writeString(file, GSON.toJson(obj), StandardCharsets.UTF_8);
+        return true;
+    }
+
+    /** Puts back a non-glass rule file that an earlier version of this mod rewrote. */
+    private static boolean restore(Path file) throws IOException {
+        Path backup = file.resolveSibling(file.getFileName() + ".glassbreakcompat.bak");
+        if (!Files.exists(backup)) return false;
+        Files.copy(backup, file, StandardCopyOption.REPLACE_EXISTING);
+        Files.delete(backup);
+        return true;
+    }
+
+    /** How many GLASS rule files still let bullets break or pierce glass (should be 0). */
     public static int remaining() {
         int count = 0;
         try {
@@ -63,14 +112,10 @@ public final class TweaksSanitizer {
                     String norm = p.toString().replace('\\', '/');
                     if (!norm.endsWith(".json")) continue;
                     if (!norm.contains("/bullet_interactions/") && !norm.contains("/melee_interactions/")) continue;
-                    String text = Files.readString(p, StandardCharsets.UTF_8);
-                    if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
-                    JsonElement root2;
-                    try { root2 = JsonParser.parseString(text); } catch (Exception bad) { continue; }
-                    if (!root2.isJsonObject()) continue;
-                    JsonObject o = root2.getAsJsonObject();
+                    JsonObject o = readObject(p);
+                    if (o == null || !mentionsGlass(o.get("blocks"))) continue;
                     if ((o.has("block_break") && !isNever(o.get("block_break")))
-                            || (mentionsGlass(o.get("blocks")) && o.has("pierce") && !isNever(o.get("pierce")))) {
+                            || (o.has("pierce") && !isNever(o.get("pierce")))) {
                         count++;
                     }
                 }
@@ -79,35 +124,6 @@ public final class TweaksSanitizer {
             return -2;
         }
         return count;
-    }
-
-    private static boolean fix(Path file) throws IOException {
-        String text = Files.readString(file, StandardCharsets.UTF_8);
-        if (!text.isEmpty() && text.charAt(0) == '\uFEFF') text = text.substring(1);
-        JsonElement root;
-        try {
-            root = JsonParser.parseString(text);
-        } catch (Exception bad) {
-            return false;
-        }
-        if (!root.isJsonObject()) return false;
-        JsonObject obj = root.getAsJsonObject();
-
-        boolean changed = false;
-        if (obj.has("block_break") && !isNever(obj.get("block_break"))) {
-            obj.add("block_break", never());
-            changed = true;
-        }
-        if (mentionsGlass(obj.get("blocks")) && obj.has("pierce") && !isNever(obj.get("pierce"))) {
-            obj.add("pierce", never());
-            changed = true;
-        }
-        if (!changed) return false;
-
-        Path backup = file.resolveSibling(file.getFileName() + ".glassbreakcompat.bak");
-        if (!Files.exists(backup)) Files.copy(file, backup, StandardCopyOption.COPY_ATTRIBUTES);
-        Files.writeString(file, GSON.toJson(obj), StandardCharsets.UTF_8);
-        return true;
     }
 
     private static JsonObject never() {
@@ -133,16 +149,17 @@ public final class TweaksSanitizer {
         return false;
     }
 
-    /** Makes Immersive Ballistic itself write "never" for block_break whenever it (re)deploys its files. */
-    private static void flipIbConfig() throws IOException {
+    /** Earlier versions of this mod turned Immersive Ballistic's disableBreakBlocks on; this puts it back to the default. */
+    private static void setIbDisableBreakBlocks(boolean value) throws IOException {
         Path toml = FMLPaths.CONFIGDIR.get().resolve("immersive_ballistic").resolve("immersive_ballistic-common.toml");
         if (!Files.isRegularFile(toml)) return;
         List<String> lines = Files.readAllLines(toml, StandardCharsets.UTF_8);
         boolean changed = false;
+        String from = value ? "false" : "true";
         for (int i = 0; i < lines.size(); i++) {
-            String t = lines.get(i).trim();
-            if (t.replace(" ", "").equals("disableBreakBlocks=false")) {
-                lines.set(i, lines.get(i).replace("false", "true"));
+            String t = lines.get(i).trim().replace(" ", "");
+            if (t.equals("disableBreakBlocks=" + from)) {
+                lines.set(i, lines.get(i).replace(from, String.valueOf(value)));
                 changed = true;
             }
         }

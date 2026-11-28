@@ -87,8 +87,9 @@ public final class CompatConfig {
         b.pop();
 
         b.push("ballistics");
-        SANITIZE_TWEAKS = b.comment("Rewrite the TACZ Tweaks rules deployed by Immersive Ballistic so bullets never break blocks and "
-                        + "never pierce glass; this mod then breaks glass instead. Originals are kept as *.glassbreakcompat.bak.")
+        SANITIZE_TWEAKS = b.comment("Neutralize the GLASS rules (break/pierce) that Immersive Ballistic deploys for TACZ Tweaks so glass hits reach "
+                        + "Better Glass Breaking. Other rules stay untouched, so impact smoke, holes and sounds keep working; "
+                        + "bullets are stopped from breaking blocks by a guard instead. Originals are kept as *.glassbreakcompat.bak.")
                 .define("sanitizeTweaksRules", true);
         b.pop();
 

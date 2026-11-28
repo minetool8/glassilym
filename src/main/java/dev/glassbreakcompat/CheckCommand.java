@@ -69,7 +69,7 @@ public final class CheckCommand {
                 + " (last: " + Diagnostics.lastBlockedBlock + ")");
 
         int left = TweaksSanitizer.remaining();
-        out.add("Ballistics rule files still allowing block break/glass pierce: "
+        out.add("Glass rule files still allowing break/pierce (should be 0): "
                 + (left == -1 ? "folder not found" : left == -2 ? "could not read" : String.valueOf(left)));
 
         for (String line : out) {
