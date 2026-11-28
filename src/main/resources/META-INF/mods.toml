@@ -25,41 +25,41 @@ side="BOTH"
 [[dependencies.glassbreakcompat]]
 modId="betterglassbreaking"
 mandatory=true
-versionRange="[1.0,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.glassbreakcompat]]
 modId="kickshatter"
 mandatory=false
-versionRange="[1.0.0,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.glassbreakcompat]]
 modId="tacz"
 mandatory=false
-versionRange="[1,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.glassbreakcompat]]
 modId="bettercombat"
 mandatory=false
-versionRange="[1.9.0,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.glassbreakcompat]]
 modId="tacz_dynamic_bulletholes"
 mandatory=false
-versionRange="[1.0,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
 [[dependencies.glassbreakcompat]]
 modId="immersive_ballistic"
 mandatory=false
-versionRange="[1.0,)"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
