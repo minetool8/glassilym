@@ -24,6 +24,7 @@ public final class CompatConfig {
     public static final ForgeConfigSpec.DoubleValue FALL_MIN_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue FALL_POWER;
     public static final ForgeConfigSpec.BooleanValue SANITIZE_TWEAKS;
+    public static final ForgeConfigSpec.BooleanValue WARN_MISSING;
     public static final ForgeConfigSpec.BooleanValue ALLOW_ADVENTURE;
     public static final ForgeConfigSpec.BooleanValue REPLACE_KICKSHATTER;
     public static final ForgeConfigSpec.BooleanValue TACZ_FALLBACK;
@@ -78,6 +79,11 @@ public final class CompatConfig {
                 .defineInRange("maxBlocksPerSwing", 2, 1, 6);
         MELEE_POWER = b.comment("Fracture power per hit point. Each point only opens part of a pane, so wider hitboxes break more. About 24 is a solid hit.")
                 .defineInRange("power", 24.0, 1.0, 200.0);
+        b.pop();
+
+        b.push("diagnostics");
+        WARN_MISSING = b.comment("Tell the player in chat when they join if a mod that Immersive Ballistic's effects depend on is missing.")
+                .define("warnAboutMissingMods", true);
         b.pop();
 
         b.push("permissions");
