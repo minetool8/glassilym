@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.glassbreakcompat.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "glassbreakcompat.refmap.json",
+  "mixins": ["PaneImpactsMixin", "KickShatterMixin", "BetterCombatMixin", "EntityKineticBulletMixin", "LevelMixin", "ExplosionMixin"],
+  "client": ["ParticleMixin", "ParticleAccess", "DynamicHoleMixin", "PaneModelLightMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
