@@ -45,7 +45,11 @@ public final class TaczFallback {
         Diagnostics.lastGunHitBlock = level.getBlockState(pos).getBlock().getDescriptionId() + " at " + pos.toShortString();
 
         GlassImpacts.Kind kind = GlassImpacts.classify(level, pos, level.getBlockState(pos));
-        if (kind == GlassImpacts.Kind.NONE) return;
+        if (kind == GlassImpacts.Kind.NONE) {
+            // not glass: Immersive Ballistic's dust / smoke / debris particles and impact sounds
+            BallisticEffects.onBlockHit(level, bullet, hit);
+            return;
+        }
 
         if (kind == GlassImpacts.Kind.NORMAL) {
             Diagnostics.glassNormalBreaks++;

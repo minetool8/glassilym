@@ -65,6 +65,12 @@ public final class CheckCommand {
         out.add("Related mods loaded: " + String.join(", ", HealthCheck.relatedMods()));
         for (String problem : HealthCheck.problems()) out.add("PROBLEM: " + problem);
 
+        out.add("Built-in ballistic effects: mode=" + CompatConfig.BALLISTIC_EFFECTS.get()
+                + " | TACZ Tweaks present: " + HealthCheck.tweaksLoaded()
+                + " | status: " + Diagnostics.effectsStatus
+                + " | particle bursts sent: " + Diagnostics.effectParticles
+                + " | sounds played: " + Diagnostics.effectSounds);
+
         out.add("Gun hits on blocks seen: " + Diagnostics.gunHitEvents + " (last: " + Diagnostics.lastGunHitBlock + ")");
         out.add("  glass sent to BGB: " + Diagnostics.glassProcedural + ", accepted: " + Diagnostics.glassProceduralAccepted
                 + " | normal glass breaks: " + Diagnostics.glassNormalBreaks);

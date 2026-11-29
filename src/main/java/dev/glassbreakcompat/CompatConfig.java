@@ -24,6 +24,7 @@ public final class CompatConfig {
     public static final ForgeConfigSpec.DoubleValue FALL_MIN_DISTANCE;
     public static final ForgeConfigSpec.DoubleValue FALL_POWER;
     public static final ForgeConfigSpec.BooleanValue SANITIZE_TWEAKS;
+    public static final ForgeConfigSpec.ConfigValue<String> BALLISTIC_EFFECTS;
     public static final ForgeConfigSpec.BooleanValue WARN_MISSING;
     public static final ForgeConfigSpec.BooleanValue ALLOW_ADVENTURE;
     public static final ForgeConfigSpec.BooleanValue REPLACE_KICKSHATTER;
@@ -79,6 +80,13 @@ public final class CompatConfig {
                 .defineInRange("maxBlocksPerSwing", 2, 1, 6);
         MELEE_POWER = b.comment("Fracture power per hit point. Each point only opens part of a pane, so wider hitboxes break more. About 24 is a solid hit.")
                 .defineInRange("power", 24.0, 1.0, 200.0);
+        b.pop();
+
+        b.push("ballisticEffects");
+        BALLISTIC_EFFECTS = b.comment("Play Immersive Ballistic's impact particles (dust, smoke, debris) and sounds when bullets hit blocks, "
+                        + "using its own rule files. auto = only when TACZ Tweaks is not installed (so effects are not doubled); "
+                        + "always = always; never = off.")
+                .defineInList("mode", "auto", List.of("auto", "always", "never"));
         b.pop();
 
         b.push("diagnostics");

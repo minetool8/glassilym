@@ -27,9 +27,6 @@ public final class HealthCheck {
         if (!ib) {
             out.add("Immersive Ballistic is not loaded, so none of its impact sounds, smoke or dust can appear.");
         }
-        if (!tweaksLoaded()) {
-            out.add("TACZ Tweaks was not found. Immersive Ballistic's sounds and particles are played by TACZ Tweaks.");
-        }
         if (ib && !Files.isDirectory(FMLPaths.GAMEDIR.get().resolve("tacz").resolve("immersive_ballistic"))) {
             out.add("Immersive Ballistic's rule files are not in <game folder>/tacz/immersive_ballistic yet.");
         }
