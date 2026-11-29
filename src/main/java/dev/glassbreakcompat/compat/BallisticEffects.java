@@ -78,18 +78,20 @@ public final class BallisticEffects {
         Direction face = hit.getDirection();
         Vec3 at = hit.getLocation().add(face.getStepX() * 0.03, face.getStepY() * 0.03, face.getStepZ() * 0.03);
 
-        Rule<ParticleAction> pr = pick(PARTICLES.get(particleCategory(state)), ammo);
+        String[] cat = classify(state);
+        Rule<ParticleAction> pr = pick(PARTICLES.get(cat[0]), ammo);
         if (pr == null) pr = pick(PARTICLES.get("generic"), ammo);
         if (pr != null) {
             String stateString = BlockStateParser.serialize(state);
             for (ParticleAction a : pr.actions()) spawn(level, a, stateString, at);
         }
 
-        Rule<SoundAction> sr = pick(SOUNDS.get(soundCategory(state)), ammo);
+        Rule<SoundAction> sr = pick(SOUNDS.get(cat[1]), ammo);
         if (sr == null) sr = pick(SOUNDS.get("generic"), ammo);
         if (sr != null) {
             for (SoundAction a : sr.actions()) play(level, a, at);
         }
+        Diagnostics.lastEffect = idPath(state) + " -> particles:" + cat[0] + ", sounds:" + cat[1];
     }
 
     // ---------------------------------------------------------------- playing
@@ -134,6 +136,75 @@ public final class BallisticEffects {
     private static String idPath(BlockState s) {
         ResourceLocation id = ForgeRegistries.BLOCKS.getKey(s.getBlock());
         return id == null ? "" : id.getPath();
+    }
+
+    // ---------------------------------------------------------------- materials by block NAME (whole words)
+
+    private static final Set<String> METAL = Set.of("iron", "metal", "steel", "bronze", "copper", "brass", "gold", "silver",
+            "tin", "lead", "chrome", "pewter", "zinc", "aluminum", "aluminium", "titanium", "nickel", "tungsten", "platinum");
+    private static final Set<String> THICK = Set.of("block", "plating", "plate", "plates", "beam", "girder", "solid",
+            "thick", "heavy", "artillery", "vault", "safe", "armor", "anvil");
+    private static final Set<String> SAND = Set.of("sand", "sandy", "quicksand", "sands");
+    private static final Set<String> HAY = Set.of("hay", "thatch", "thatched", "straw", "reed", "reeds");
+    private static final Set<String> FABRIC = Set.of("wool", "carpet", "cloth", "fabric", "tapestry", "banner", "canvas",
+            "curtain", "curtains", "rug", "sail");
+    private static final Set<String> FOLIAGE = Set.of("leaves", "leaf", "hedge", "bush", "fern", "flower", "flowers", "vine",
+            "vines", "foliage", "shrub", "sapling", "saplings");
+    private static final Set<String> SNOW = Set.of("snow", "snowy");
+    private static final Set<String> GRAVEL = Set.of("gravel", "pebble", "pebbles");
+    private static final Set<String> GROUND = Set.of("dirt", "mud", "grass", "soil", "podzol", "mycelium", "farmland",
+            "moss", "path", "coarse");
+    private static final Set<String> LOG = Set.of("log", "logs", "trunk", "stump");
+    private static final Set<String> WOOD = Set.of("wood", "wooden", "plank", "planks", "timber", "oak", "spruce", "birch",
+            "jungle", "acacia", "mangrove", "cherry", "bamboo", "crimson", "warped");
+    private static final Set<String> STONE = Set.of("stone", "brick", "bricks", "cobble", "cobblestone", "marble", "granite",
+            "slate", "concrete", "plaster", "stucco", "limestone", "mortar", "andesite", "diorite", "deepslate", "sandstone",
+            "basalt", "tuff", "calcite", "terracotta", "cement", "rubble", "masonry", "tile", "tiles",
+            "travertine", "ashlar", "flagstone", "paving");
+    private static final Set<String> ICE = Set.of("ice");
+
+    private static boolean any(Set<String> tokens, Set<String> words) {
+        for (String t : tokens) if (words.contains(t)) return true;
+        return false;
+    }
+
+    /**
+     * Material from the block's registry name, matched on whole words so "sandstone" is not sand and "environment" is
+     * not iron. Works for any mod's blocks, e.g. conquest:black_painted_metal_plating_slab or conquest:brown_sand.
+     * Returns null when the name says nothing.
+     */
+    static String materialByName(String path, float hardness) {
+        Set<String> tokens = new HashSet<>(List.of(path.split("[_/\\-]")));
+        if (any(tokens, METAL)) return (any(tokens, THICK) || hardness >= 4.0f) ? "metal_thick" : "metal";
+        if (any(tokens, SAND)) return "sand";
+        if (any(tokens, HAY)) return "hay";
+        if (any(tokens, FABRIC)) return "fabric";
+        if (any(tokens, FOLIAGE)) return "foliage";
+        if (any(tokens, SNOW)) return "snow";
+        if (any(tokens, GRAVEL)) return "gravel";
+        if (any(tokens, GROUND)) return "ground";
+        if (any(tokens, LOG)) return "wood_log";
+        if (any(tokens, WOOD)) return "wood";
+        if (any(tokens, STONE)) return "stone";
+        if (any(tokens, ICE)) return "ice";
+        return null;
+    }
+
+    /** {particle folder, sound folder} for a block: the name decides first, the block's sound type is the fallback. */
+    static String[] classify(BlockState s) {
+        String path = idPath(s);
+        String byName = materialByName(path, s.getBlock().defaultDestroyTime());
+        if (byName == null) return new String[]{particleCategory(s), soundCategory(s)};
+
+        Set<String> tokens = new HashSet<>(List.of(path.split("[_/\\-]")));
+        String sound = switch (byName) {
+            case "hay" -> "foliage";
+            case "ground" -> tokens.contains("mud") ? "mud" : (tokens.contains("grass") || tokens.contains("moss")) ? "grass" : "dirt";
+            case "stone" -> (tokens.contains("concrete") || tokens.contains("cement")) ? "concrete" : "stone";
+            default -> byName;
+        };
+        String particle = "ice".equals(byName) ? "generic" : byName;
+        return new String[]{particle, sound};
     }
 
     /** Folder name used by bullet_particles. */

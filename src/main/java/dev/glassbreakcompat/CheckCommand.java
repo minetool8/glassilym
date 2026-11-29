@@ -70,6 +70,7 @@ public final class CheckCommand {
                 + " | status: " + Diagnostics.effectsStatus
                 + " | particle bursts sent: " + Diagnostics.effectParticles
                 + " | sounds played: " + Diagnostics.effectSounds);
+        out.add("  last bullet impact: " + Diagnostics.lastEffect);
 
         out.add("Gun hits on blocks seen: " + Diagnostics.gunHitEvents + " (last: " + Diagnostics.lastGunHitBlock + ")");
         out.add("  glass sent to BGB: " + Diagnostics.glassProcedural + ", accepted: " + Diagnostics.glassProceduralAccepted

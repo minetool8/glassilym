@@ -7,6 +7,7 @@ public final class Diagnostics {
     public static int glassProcedural;
     public static int glassProceduralAccepted;
     public static int glassNormalBreaks;
+    public static String lastEffect = "none yet";
     public static int effectParticles;
     public static int effectSounds;
     public static String effectsStatus = "not loaded yet";
